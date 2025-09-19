@@ -10,7 +10,8 @@ interface MachineContext {
 type MachineEvent =
 	| { type: "AUTHORIZE"; orderId: string }
 	| { type: "EXPORT_ORDER" }
-	| { type: "CANCEL" };
+	| { type: "CANCEL" }
+	| { type: "TIMEOUT_EXPIRED" };
 
 // This function simulates calling a payment gateway.
 // It will randomly succeed or fail after a 1-second delay.
@@ -90,8 +91,12 @@ export const orderMachine = createMachine({
 			},
 		},
 		waiting_for_export: {
+			meta: {
+				timeoutSeconds: 30,
+			},
 			on: {
 				EXPORT_ORDER: { target: "exported" },
+				TIMEOUT_EXPIRED: { target: "canceled" },
 			},
 		},
 		exported: {
