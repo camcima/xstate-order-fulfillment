@@ -73,19 +73,20 @@ export function persistState(state: AnyMachineSnapshot) {
  */
 export function restoreState(
 	orderId: string,
-): { status: string; context: any } | null {
+): { status: string; context: any; expires_at: string | null } | null {
 	console.log(`🔎 Attempting to restore state for Order [${orderId}]...`);
 	const stmt = db.prepare(`
-        SELECT status, context FROM order_status WHERE order_id = ?
+        SELECT status, context, expires_at FROM order_status WHERE order_id = ?
     `);
 	const result = stmt.get(orderId) as
-		| { status: string; context: string }
+		| { status: string; context: string; expires_at: string | null }
 		| undefined;
 	if (result) {
 		console.log(`✅ State restored to [${result.status}]`);
 		return {
 			status: result.status,
 			context: JSON.parse(result.context),
+			expires_at: result.expires_at,
 		};
 	}
 	console.log(`- No existing state found for Order [${orderId}].`);

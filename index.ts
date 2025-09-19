@@ -16,6 +16,27 @@ function handleOrder(orderId: string, eventType?: string) {
 	let actor;
 
 	if (restored) {
+		// NEW: Check if the restored state has already expired.
+		if (restored.expires_at && new Date(restored.expires_at) < new Date()) {
+			console.log(
+				`- Order [${orderId}] has already expired. Processing timeout instead of event.`,
+			);
+
+			const previousState = orderMachine.resolveState({
+				value: restored.status,
+				context: restored.context,
+			});
+			actor = createActor(orderMachine, { snapshot: previousState }).start();
+
+			actor.subscribe(persistState);
+			actor.send({ type: "TIMEOUT_EXPIRED" });
+			markAsExpired(orderId);
+
+			// Stop further execution for this order to ignore the incoming event.
+			return;
+		}
+
+		// If not expired, proceed as normal.
 		const previousState = orderMachine.resolveState({
 			value: restored.status,
 			context: restored.context,
