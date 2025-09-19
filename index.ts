@@ -70,7 +70,18 @@ function handleOrder(orderId: string, eventType?: string) {
 		setTimeout(
 			() => {
 				console.log(`➡️ Sending event from CLI: ${eventToSend.type}`);
+
+				const snapshotBefore = actor.getSnapshot();
 				actor.send(eventToSend as any);
+				const snapshotAfter = actor.getSnapshot();
+
+				// An unhandled event will not cause a new state snapshot to be created.
+				// This works for synchronous transitions.
+				if (snapshotBefore === snapshotAfter) {
+					console.error(
+						`\n❌ Error: Event "${eventToSend.type}" is not a valid event for the current state "${String(snapshotBefore.value)}".\n`,
+					);
+				}
 			},
 			restored ? 100 : 2100,
 		);
